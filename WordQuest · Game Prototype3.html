@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<!-- saved from url=(0050)file:///C:/Users/publi/Desktop/game_prototype.html -->
+<html lang="zh"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<title>WordQuest · Game Prototype</title>
+<link href="./WordQuest · Game Prototype3_files/css2" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;}
+body{background:#0a0a0a;display:flex;justify-content:center;align-items:center;min-height:100vh;font-family:'Inter',system-ui,sans-serif;}
+
+#app{
+  width:932px;height:430px;
+  position:relative;overflow:hidden;
+  border-radius:16px;
+  box-shadow:0 0 80px #000c;
+  flex-shrink:0;
+}
+
+/* ── SCREENS ── */
+.screen{position:absolute;inset:0;display:none;overflow:hidden;}
+.screen.active{display:block;}
+#complete.active{display:flex;align-items:center;justify-content:center;}
+
+/* ── SHARED BG ── */
+.screen-bg{
+  position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,#42157E 0%,#275B7E 100%);
+}
+.screen-bg::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(160deg,#000 0%,#4D1962 24%,#143153 81%,#191919 100%);
+  opacity:0.55;
+}
+
+/* ── GLOW BLOBS ── */
+.gblob{position:absolute;border-radius:50%;pointer-events:none;filter:blur(60px);}
+
+/* ── ORBIT RINGS ── */
+.orbit{position:absolute;border-radius:50%;border:0.55px solid rgba(255,255,255,0.18);pointer-events:none;}
+
+/* ── FLOATING AVATAR ── */
+.f-av{position:absolute;border-radius:50%;overflow:hidden;pointer-events:none;}
+.f-av img{width:100%;height:100%;object-fit:cover;}
+
+/* ── CHARACTER SPRITES ── */
+.sprite{position:absolute;pointer-events:none;}
+.sprite img{width:100%;height:100%;object-fit:contain;}
+
+/* ── DECORATIVE ── */
+.deco{position:absolute;pointer-events:none;}
+
+/* ═══════════════ HOME ═══════════════ */
+
+/* Top navbar */
+#h-nav{
+  position:absolute;left:0;top:0;width:932px;height:52px;
+  background:rgba(145,145,145,0.20);z-index:20;
+}
+#h-title{position:absolute;left:20px;top:16px;font-size:15px;font-weight:700;color:rgba(255,255,255,.9);white-space:nowrap;}
+#h-streak{
+  position:absolute;left:696px;top:10px;width:68px;height:32px;
+  border-radius:16px;background:rgba(255,153,51,0.20);border:1px solid rgba(255,153,51,0.4);
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:700;color:#FF9933;
+}
+#h-xp{
+  position:absolute;left:774px;top:10px;width:92px;height:32px;
+  border-radius:16px;background:rgba(255,229,51,0.20);border:1px solid rgba(255,229,51,0.4);
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:500;color:#FFE533;
+}
+#h-avatar{
+  position:absolute;left:878px;top:8px;width:36px;height:36px;
+  border-radius:50%;background:linear-gradient(135deg,#43E0F7,#9459FF);
+  border:2px solid #fff;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;font-size:18px;
+}
+
+/* Card scroll strip */
+#h-scroll{
+  position:absolute;left:0;top:92px;width:932px;height:245px;
+  overflow-x:scroll;overflow-y:hidden;
+  scrollbar-width:none;-ms-overflow-style:none;
+  cursor:grab;z-index:10;
+}
+#h-scroll::-webkit-scrollbar{display:none;}
+#h-scroll.dragging{cursor:grabbing;}
+#h-cards{
+  display:flex;gap:20px;
+  padding-left:50px;padding-right:50px;
+  width:max-content;height:245px;align-items:center;
+}
+
+.day-card{
+  width:176px;height:245px;border-radius:15.68px;
+  flex-shrink:0;position:relative;overflow:hidden;
+  background:rgba(219,219,219,0.30);
+  cursor:pointer;
+  transition:transform .15s,box-shadow .15s;
+}
+.day-card:hover:not(.locked){transform:translateY(-5px);box-shadow:0 20px 50px rgba(0,0,0,.6);}
+.day-card.locked{cursor:default;opacity:.75;}
+/* glass gradient shimmer */
+.day-card::after{
+  content:'';position:absolute;inset:0;border-radius:15.68px;
+  background:linear-gradient(180deg,rgba(255,255,255,.15) 0%,rgba(255,255,255,.03) 50%,rgba(0,0,0,.15) 100%);
+  pointer-events:none;
+}
+.card-inner{
+  position:absolute;left:14.7px;top:10.1px;width:147px;
+  display:flex;flex-direction:column;
+}
+.card-day{
+  font-family:'Poetsen One',cursive;
+  font-size:19.6px;font-weight:400;color:#fff;
+  text-align:center;height:23px;line-height:23px;
+  text-shadow:0 0 12px #4237D7,0 0 24px #4237D7,0 0 4px rgba(255,255,255,.5);
+}
+.card-img-wrap{
+  margin-top:5.88px;width:147px;height:196px;
+  border-radius:5.88px;overflow:hidden;
+}
+.card-img-wrap img{width:100%;height:100%;object-fit:cover;}
+.card-lock{
+  position:absolute;bottom:10px;right:10px;font-size:16px;opacity:.7;z-index:5;
+}
+
+/* ═══════════════ SHARED LESSON NAV ═══════════════ */
+.lesson-nav{
+  position:absolute;left:0;top:0;width:932px;height:50px;
+  background:rgba(255,255,255,0.05);z-index:20;
+}
+.btn-back{
+  position:absolute;left:14px;top:8px;width:34px;height:34px;
+  border-radius:17px;background:rgba(255,255,255,0.12);
+  border:none;color:#fff;font-size:18px;font-weight:700;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:background .15s;z-index:21;
+}
+.btn-back:hover{background:rgba(255,255,255,.25);}
+.nav-ttl{
+  position:absolute;left:50%;transform:translateX(-50%);top:15px;
+  font-size:17px;font-weight:700;color:#fff;white-space:nowrap;
+}
+.streak-bdg{
+  position:absolute;left:842px;top:9px;width:76px;height:32px;
+  border-radius:16px;background:rgba(255,153,51,0.18);border:1px solid rgba(255,153,51,.3);
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:700;color:#FF9933;
+}
+
+/* Progress bar */
+.prog-track{
+  position:absolute;left:0;top:50px;width:932px;height:5px;
+  background:rgba(255,255,255,.10);z-index:10;
+}
+.prog-fill{height:5px;border-radius:0 3px 3px 0;transition:width .5s;}
+.prog-mon{background:linear-gradient(90deg,#43E0F7,#9459FF);}
+.prog-tue{background:linear-gradient(90deg,#FF9933,#FFE533);}
+
+/* ═══════════════ RIGHT PANEL ═══════════════ */
+.rpanel{
+  position:absolute;left:680px;top:58px;width:240px;height:362px;
+  background:rgba(255,255,255,0.05);
+  border:1px solid rgba(255,255,255,.10);
+  border-radius:20px;overflow:hidden;z-index:5;
+}
+.rp-scroll{padding:12px 12px;height:100%;overflow-y:auto;scrollbar-width:none;}
+.rp-scroll::-webkit-scrollbar{display:none;}
+.rp-lbl{font-size:11px;color:rgba(255,255,255,.45);font-weight:400;letter-spacing:.5px;text-transform:uppercase;}
+.rp-hearts{display:flex;gap:8px;margin-top:6px;}
+.rp-heart{width:20px;height:20px;border-radius:50%;background:#FF4759;flex-shrink:0;transition:opacity .2s,transform .2s;}
+.rp-heart.lost{opacity:.2;transform:scale(.8);}
+.rp-xp-lbl{font-size:11px;font-weight:500;color:rgba(255,228,51,.85);margin-top:10px;}
+.rp-xp-track{height:8px;background:rgba(255,255,255,.10);border-radius:4px;margin-top:4px;overflow:hidden;}
+.rp-xp-fill{height:100%;border-radius:4px;transition:width .5s;}
+.xpf-mon{background:linear-gradient(90deg,#43E0F7,#9459FF);}
+.xpf-tue{background:#FFE533;}
+.rp-sep{height:1px;background:rgba(255,255,255,.10);margin:10px 0;}
+.rp-week{font-size:12px;font-weight:700;color:rgba(255,255,255,.65);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;}
+.rp-row{
+  display:flex;align-items:center;gap:5px;
+  height:24px;border-radius:8px;padding:0 4px;margin-bottom:4px;
+}
+.rp-row.cur-mon{background:rgba(67,224,247,.15);}
+.rp-row.cur-tue{background:rgba(255,153,51,.15);}
+.rp-row.done{background:rgba(0,224,120,.07);}
+.rp-bar{width:3px;height:16px;border-radius:2px;background:rgba(255,255,255,.2);flex-shrink:0;}
+.rp-row.cur-mon .rp-bar{background:#43E0F7;}
+.rp-row.cur-tue .rp-bar{background:#FF9933;}
+.rp-row.done .rp-bar{background:#00E078;}
+.rp-dot{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.2);flex-shrink:0;}
+.rp-row.cur-mon .rp-dot{background:#43E0F7;}
+.rp-row.cur-tue .rp-dot{background:#FF9933;}
+.rp-row.done .rp-dot{background:#00E078;}
+.rp-en{font-size:11px;font-weight:700;color:rgba(255,255,255,.7);}
+.rp-row.cur-mon .rp-en{color:#43E0F7;}
+.rp-row.cur-tue .rp-en{color:#FF9933;}
+.rp-cn{font-size:10px;color:rgba(255,255,255,.28);margin-left:auto;}
+
+/* ═══════════════ MONDAY ═══════════════ */
+
+/* Word card */
+#mon-wcard{
+  position:absolute;left:20px;top:58px;width:238px;height:308px;
+  border-radius:24px;
+  background:rgba(255,255,255,0.09);
+  border:1px solid rgba(255,255,255,.15);
+  overflow:hidden;z-index:5;
+  display:flex;flex-direction:column;align-items:center;
+}
+.wcard-glow{
+  position:absolute;left:75px;top:76px;width:125px;height:125px;
+  border-radius:50%;background:rgba(255,255,255,.30);
+  filter:blur(25px);pointer-events:none;
+}
+#mon-emoji{font-size:72px;margin-top:28px;position:relative;z-index:1;line-height:1;}
+#mon-word-lbl{
+  font-size:36px;font-weight:900;color:#fff;
+  letter-spacing:2px;margin-top:6px;z-index:1;
+}
+.wc-ph-bg{
+  margin-top:10px;width:178px;height:28px;border-radius:14px;
+  background:rgba(67,223,247,.18);
+  display:flex;align-items:center;justify-content:center;
+}
+#mon-ph{font-size:13px;font-weight:500;color:#43E0F7;}
+#mon-play-btn{
+  margin-top:14px;width:44px;height:44px;border-radius:22px;border:none;
+  background:linear-gradient(90deg,#43E0F7,#9459FF);
+  color:#0E0B2E;font-size:18px;font-weight:700;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:transform .1s;
+}
+#mon-play-btn:hover{transform:scale(1.08);}
+
+/* Definition bar */
+#mon-def{
+  position:absolute;left:20px;top:374px;width:238px;height:32px;
+  background:rgba(255,255,255,.06);border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;color:rgba(255,255,255,.7);font-weight:600;z-index:5;
+}
+
+/* Spell title */
+#mon-spell-ttl{
+  position:absolute;left:368px;top:62px;
+  font-size:18px;font-weight:700;color:rgba(255,255,255,.9);z-index:5;
+}
+
+/* Letter slots */
+#mon-slots{
+  position:absolute;left:317px;top:93px;
+  display:flex;z-index:5;
+}
+.ls{
+  width:54px;height:68px;border-radius:14px;
+  border:2px solid rgba(255,255,255,.22);
+  background:rgba(255,255,255,.06);
+  display:flex;align-items:center;justify-content:center;
+  font-size:32px;font-weight:700;color:#fff;
+  flex-shrink:0;position:relative;
+  transition:border-color .15s,background .15s,box-shadow .15s;
+}
+/* empty slot underline */
+.ls.empty::after{
+  content:'';position:absolute;
+  bottom:10px;left:10px;right:10px;height:2px;
+  background:rgba(255,255,255,.3);border-radius:1px;
+}
+.ls.given{border-color:rgba(67,224,247,.6);background:rgba(67,224,247,.20);color:#43E0F7;}
+.ls.active{border-color:#FFE433;box-shadow:0 0 12px rgba(255,228,51,.5);}
+/* blinking cursor in active empty slot */
+.ls.active.empty::before{
+  content:'';position:absolute;
+  width:2px;height:36px;background:#FFE433;border-radius:1px;
+  animation:blink 1s step-end infinite;
+}
+.ls.active.empty::after{display:none;}
+.ls.filled{border-color:rgba(67,224,247,.55);background:rgba(67,224,247,.08);}
+.ls.correct{border-color:#00E078;background:rgba(0,224,120,.15);animation:pop .3s;}
+.ls.wrong{border-color:#ff4466;background:rgba(255,68,102,.15);animation:shake .3s;}
+
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+@keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+/* hint */
+#mon-hint{
+  position:absolute;left:326px;top:172px;width:292px;height:26px;
+  border-radius:13px;background:rgba(148,89,255,.18);
+  display:flex;align-items:center;padding:0 12px;
+  font-size:11px;font-weight:500;color:rgba(255,255,255,.7);z-index:5;
+}
+
+/* keyboard — absolutely positioned keys */
+.kb-key{
+  position:absolute;
+  width:34px;height:36px;border-radius:8px;border:1px solid rgba(255,255,255,.15);
+  background:rgba(255,255,255,.10);color:#fff;
+  font-size:14px;font-weight:500;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:background .08s,transform .06s;z-index:5;
+}
+.kb-key:hover{background:rgba(255,255,255,.22);}
+.kb-key:active{transform:scale(.9);}
+.kb-sp{background:rgba(67,223,247,.22);border-color:rgba(67,223,247,.4);font-size:11px;font-weight:700;}
+.kb-sp:hover{background:rgba(67,223,247,.35);}
+
+/* check button */
+#mon-check{
+  position:absolute;left:372px;top:380px;width:200px;height:40px;
+  border-radius:20px;border:none;
+  background:linear-gradient(90deg,#43E0F7,#9459FF);
+  color:#0E0B2E;font-size:14px;font-weight:700;cursor:pointer;
+  z-index:5;transition:filter .1s,transform .1s,opacity .2s;
+}
+#mon-check:hover:not(:disabled){filter:brightness(1.1);}
+#mon-check:disabled{opacity:.3;cursor:default;}
+
+/* feedback */
+#mon-fb{
+  position:absolute;left:280px;top:350px;width:370px;
+  border-radius:10px;padding:7px 14px;
+  font-size:13px;font-weight:700;text-align:center;
+  opacity:0;transition:opacity .25s;pointer-events:none;z-index:6;
+}
+#mon-fb.show{opacity:1;}
+.fb-ok{background:rgba(0,224,120,.12);border:1px solid rgba(0,224,120,.4);color:#00E078;}
+.fb-err{background:rgba(255,68,102,.12);border:1px solid rgba(255,68,102,.4);color:#ff6680;}
+
+/* ═══════════════ TUESDAY ═══════════════ */
+
+/* Mystery card */
+#tue-mcard{
+  position:absolute;left:18px;top:79px;width:232px;height:224px;
+  border-radius:22px;
+  background:rgba(255,255,255,.07);
+  border:1.5px solid rgba(148,89,255,1);
+  overflow:hidden;z-index:5;
+  display:flex;flex-direction:column;align-items:center;
+}
+.mc-glow{
+  position:absolute;left:55px;top:12px;width:122px;height:122px;
+  border-radius:50%;background:rgba(255,255,255,.50);
+  filter:blur(30px);pointer-events:none;
+}
+#tue-q{
+  margin-top:21px;font-size:86px;font-weight:700;
+  color:rgba(148,89,255,.78);line-height:1;position:relative;z-index:1;
+}
+#tue-revealed{
+  margin-top:21px;display:none;
+  font-size:52px;font-weight:900;color:#fff;line-height:1;
+  position:relative;z-index:1;
+  text-shadow:0 0 20px rgba(148,89,255,.5);
+}
+.mc-ph-bg{
+  position:absolute;bottom:16px;left:26px;width:180px;height:30px;
+  border-radius:15px;background:rgba(148,89,255,.18);
+  display:flex;align-items:center;justify-content:center;
+}
+#tue-ph{font-size:14px;font-weight:500;color:rgba(148,89,255,.95);}
+
+/* Pulse rings */
+#tue-p-outer{position:absolute;left:398px;top:55px;width:152px;height:100px;border-radius:50%;background:rgba(255,153,51,.06);border:1px solid rgba(255,153,51,.30);z-index:4;pointer-events:none;}
+#tue-p-mid{position:absolute;left:414px;top:65px;width:120px;height:80px;border-radius:50%;background:rgba(255,153,51,.10);border:1px solid rgba(255,153,51,.45);z-index:4;pointer-events:none;}
+#tue-p-inner{position:absolute;left:426px;top:73px;width:96px;height:64px;border-radius:50%;background:rgba(255,153,51,.16);border:1px solid rgba(255,153,51,.60);z-index:4;pointer-events:none;}
+
+/* Play button */
+#tue-play{
+  position:absolute;left:438px;top:81px;width:72px;height:48px;
+  border-radius:24px;border:none;
+  background:linear-gradient(135deg,#FF9933,#FFE533);
+  color:#1A0E00;font-size:20px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 0 20px rgba(255,153,51,.5);
+  transition:transform .15s,box-shadow .15s;z-index:6;
+}
+#tue-play:hover{transform:scale(1.06);box-shadow:0 0 32px rgba(255,153,51,.7);}
+#tue-play.playing{animation:pulse-play 1s ease-in-out infinite;}
+@keyframes pulse-play{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+
+/* EQ bars */
+#tue-eq{
+  position:absolute;left:446px;top:137px;
+  display:flex;gap:3px;align-items:flex-end;height:16px;z-index:5;pointer-events:none;
+}
+.eq-b{width:5px;border-radius:2px;background:rgba(255,118,0,.8);}
+
+/* audio hint */
+#tue-audio-hint{
+  position:absolute;left:268px;top:144px;width:412px;
+  font-size:12px;color:rgba(255,255,255,.50);text-align:center;z-index:5;
+}
+
+/* 4 choice cards */
+.ic{
+  position:absolute;width:152px;height:96px;border-radius:14px;
+  border:1px solid rgba(255,255,255,.20);
+  background:rgba(255,255,255,.08);
+  cursor:pointer;overflow:hidden;z-index:5;
+  transition:border-color .15s,transform .1s;
+}
+.ic:hover{transform:scale(1.03);}
+.ic.selected{border:2px solid #FF9933;box-shadow:0 0 14px rgba(255,153,51,.4);}
+.ic.correct-sel{border:2px solid #00E078;box-shadow:0 0 14px rgba(0,224,120,.4);}
+.ic.wrong-sel{border:2px solid #ff4466;box-shadow:0 0 14px rgba(255,68,102,.4);}
+.ic-img{height:60px;display:flex;align-items:center;justify-content:center;font-size:38px;}
+.ic-div{height:1px;background:rgba(255,255,255,.10);}
+.ic-lbl{height:35px;display:flex;align-items:center;justify-content:center;font-size:13px;color:rgba(255,255,255,.6);}
+
+/* select hint */
+#tue-sel-hint{
+  position:absolute;left:344px;top:390px;width:260px;
+  font-size:13px;color:rgba(255,255,255,.45);text-align:center;z-index:5;
+}
+
+/* confirm button */
+#tue-confirm{
+  position:absolute;left:384px;top:376px;width:164px;height:36px;
+  border-radius:18px;border:none;
+  background:linear-gradient(135deg,#FF9933,#FFE533);
+  color:#1A0800;font-size:13px;font-weight:800;
+  cursor:pointer;opacity:.3;pointer-events:none;
+  transition:opacity .2s,transform .1s;z-index:6;
+}
+#tue-confirm.enabled{opacity:1;pointer-events:all;}
+#tue-confirm.enabled:hover{transform:scale(1.04);}
+
+/* ═══════════════ COMPLETE ═══════════════ */
+#complete{
+  background:linear-gradient(135deg,#0e062a,#071828);
+}
+.cbox{text-align:center;color:#fff;position:relative;z-index:2;}
+.c-emo{font-size:54px;margin-bottom:10px;}
+.c-title{font-size:34px;font-weight:900;margin-bottom:6px;
+  background:linear-gradient(135deg,#43E0F7,#9459FF);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.c-title.tue{background:linear-gradient(135deg,#FF9933,#FFE533);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.c-sub{font-size:14px;color:rgba(255,255,255,.7);margin-bottom:22px;}
+.c-stats{display:flex;gap:20px;justify-content:center;margin-bottom:24px;}
+.c-stat{background:rgba(255,255,255,.08);border-radius:12px;padding:10px 20px;}
+.c-val{font-size:22px;font-weight:900;color:#43E0F7;}
+.c-val.tue{color:#FF9933;}
+.c-lbl{font-size:10px;color:rgba(255,255,255,.5);margin-top:2px;}
+.btn-home{
+  padding:11px 32px;border-radius:22px;border:none;
+  background:linear-gradient(135deg,#43E0F7,#9459FF);
+  color:#fff;font-size:14px;font-weight:800;cursor:pointer;
+  transition:transform .1s;
+}
+.btn-home.tue{background:linear-gradient(135deg,#FF9933,#FFE533);color:#1a0800;}
+.btn-home:hover{transform:scale(1.04);}
+
+/* ── OVERLAY ── */
+.overlay{position:absolute;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:50;border-radius:16px;}
+.overlay.show{display:flex;}
+.ov-box{background:linear-gradient(135deg,#1c1260,#0f2250);border:1px solid rgba(67,224,247,.3);border-radius:16px;padding:24px 30px;text-align:center;color:#fff;width:280px;}
+.ov-box.bad{border-color:rgba(255,68,103,.4);}
+.ov-emo{font-size:44px;margin-bottom:10px;}
+.ov-ttl{font-size:18px;font-weight:800;margin-bottom:5px;}
+.ov-sub{font-size:12px;color:rgba(255,255,255,.65);margin-bottom:18px;line-height:1.5;}
+.ov-btn{padding:9px 26px;border-radius:18px;border:none;background:linear-gradient(135deg,#43E0F7,#9459FF);color:#fff;font-size:13px;font-weight:800;cursor:pointer;}
+.ov-btn.bad{background:linear-gradient(135deg,#ff4466,#ff8844);}
+.ov-btn:hover{filter:brightness(1.1);}
+
+/* ── TOAST ── */
+#toast{position:absolute;top:58px;left:50%;transform:translateX(-50%);background:rgba(0,224,120,.85);border:1px solid #00E078;border-radius:8px;padding:5px 16px;font-size:12px;color:#fff;font-weight:700;z-index:60;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;}
+#toast.show{opacity:1;}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ═══════════════ HOME ═══════════════ -->
+<div id="home" class="screen active">
+  <div class="screen-bg"></div>
+
+  <!-- Glow blobs -->
+  <div class="gblob" style="left:-80px;top:100px;width:300px;height:300px;background:#9459FF;opacity:.10;"></div>
+  <div class="gblob" style="left:700px;top:-80px;width:260px;height:260px;background:#43E0F7;opacity:.08;"></div>
+
+  <!-- Orbit rings (6 concentric ellipses) -->
+  <div class="orbit" style="left:32px;top:78px;width:868px;height:275px;"></div>
+  <div class="orbit" style="left:64px;top:99px;width:804px;height:232px;"></div>
+  <div class="orbit" style="left:97px;top:120px;width:738px;height:192px;"></div>
+  <div class="orbit" style="left:163px;top:148px;width:606px;height:134px;"></div>
+  <div class="orbit" style="left:263px;top:171px;width:406px;height:90px;"></div>
+  <div class="orbit" style="left:338px;top:185px;width:255px;height:60px;"></div>
+
+  <!-- Floating avatars (7) -->
+  <div class="f-av" style="left:134px;top:129px;width:31px;height:31px;"><img src="./WordQuest · Game Prototype3_files/885dfc3628ad554e336c5dcb594fa141" onerror="this.parentElement.style.background=&#39;linear-gradient(135deg,#43E0F7,#9459FF)&#39;"></div>
+  <div class="f-av" style="left:332px;top:213px;width:38px;height:39px;"><img src="./WordQuest · Game Prototype3_files/48ca6d39da43d2588e0dae1315935e9b" onerror="this.parentElement.style.background=&#39;linear-gradient(135deg,#FF9933,#9459FF)&#39;"></div>
+  <div class="f-av" style="left:566px;top:184px;width:32px;height:31px;"><img src="./WordQuest · Game Prototype3_files/a9442a919dbaecb6deca6af61a0f8ed0" onerror="this.parentElement.style.background=&#39;linear-gradient(135deg,#43E0F7,#275B7E)&#39;"></div>
+  <div class="f-av" style="left:538px;top:283px;width:46px;height:46px;"><img src="./WordQuest · Game Prototype3_files/3c6463e058152ff55e7a8f80559cc935" onerror="this.parentElement.style.background=&#39;linear-gradient(135deg,#FF6BB3,#9459FF)&#39;"></div>
+  <div class="f-av" style="left:742px;top:205px;width:58px;height:58px;"><img src="./WordQuest · Game Prototype3_files/cf4908902ce9ff19fad3f8a98572fd9f" onerror="this.parentElement.style.background=&#39;linear-gradient(135deg,#43E0F7,#9459FF)&#39;"></div>
+  <div class="f-av" style="left:6px;top:197px;width:46px;height:46px;"><img src="./WordQuest · Game Prototype3_files/6d816bd2c9bb2551d5d9e01b83a89631" onerror="this.parentElement.style.background=&#39;linear-gradient(135deg,#FFE533,#FF9933)&#39;"></div>
+  <div class="f-av" style="left:651px;top:98px;width:31px;height:31px;"><img src="./WordQuest · Game Prototype3_files/62b0ffacff85b3dfd47f215c4bb8608e" onerror="this.parentElement.style.background=&#39;linear-gradient(135deg,#FF9933,#FFE533)&#39;"></div>
+
+  <!-- Character sprites -->
+  <div class="sprite" style="left:405px;top:45px;width:62px;height:63px;"><img src="./WordQuest · Game Prototype3_files/9bb674f6f2cafaaaadeebbe72b6ed219" onerror="this.style.display=&#39;none&#39;"></div>
+  <div class="sprite" style="left:379px;top:317px;width:69px;height:79px;"><img src="./WordQuest · Game Prototype3_files/a44a143721cf68cc59410a3ba852dadf" onerror="this.style.display=&#39;none&#39;"></div>
+  <div class="sprite" style="left:423px;top:156px;width:83px;height:86px;"><img src="./WordQuest · Game Prototype3_files/ece52bbfca4d1882363e73c558b9ac09" onerror="this.style.display=&#39;none&#39;"></div>
+
+  <!-- Top navbar -->
+  <div id="h-nav">
+    <div id="h-title">Week 1 · Apple &amp; Friends</div>
+    <div id="h-streak">🔥 7</div>
+    <div id="h-xp">⭐ 240 XP</div>
+    <div id="h-avatar">👩</div>
+  </div>
+
+  <!-- Scrollable card strip -->
+  <div id="h-scroll" class="">
+    <div id="h-cards">
+      <!-- Monday -->
+      <div class="day-card" onclick="startLesson(&#39;mon&#39;)">
+        <div class="card-inner">
+          <div class="card-day">Monday</div>
+          <div class="card-img-wrap"><div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:80px;">🍎</div></div>
+        </div>
+      </div>
+      <!-- Tuesday -->
+      <div class="day-card" onclick="startLesson(&#39;tue&#39;)">
+        <div class="card-inner">
+          <div class="card-day">Tuesday</div>
+          <div class="card-img-wrap">
+            <img src="./WordQuest · Game Prototype3_files/093eeb27e50cbf665d76fd5fef1b8d2c" alt="Tuesday" onerror="this.parentElement.innerHTML=&#39;&lt;div style=\&#39;display:flex;align-items:center;justify-content:center;height:100%;font-size:80px;\&#39;&gt;🔊&lt;/div&gt;&#39;">
+          </div>
+        </div>
+      </div>
+      <!-- Wednesday locked -->
+      <div class="day-card locked">
+        <div class="card-inner">
+          <div class="card-day">Wednesday</div>
+          <div class="card-img-wrap"><div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:80px;opacity:.3;">📝</div></div>
+        </div>
+        <div class="card-lock">🔒</div>
+      </div>
+      <!-- Thursday locked -->
+      <div class="day-card locked">
+        <div class="card-inner">
+          <div class="card-day">Thursday</div>
+          <div class="card-img-wrap">
+            <img src="./WordQuest · Game Prototype3_files/658c62be62448c943ab74f97e55b9532" alt="Thursday" onerror="this.parentElement.innerHTML=&#39;&lt;div style=\&#39;display:flex;align-items:center;justify-content:center;height:100%;font-size:80px;opacity:.3;\&#39;&gt;🎯&lt;/div&gt;&#39;">
+          </div>
+        </div>
+        <div class="card-lock">🔒</div>
+      </div>
+      <!-- Friday locked -->
+      <div class="day-card locked">
+        <div class="card-inner">
+          <div class="card-day">Friday</div>
+          <div class="card-img-wrap">
+            <img src="./WordQuest · Game Prototype3_files/319f9af89f336ca98334eb6d6c64d048" alt="Friday" onerror="this.parentElement.innerHTML=&#39;&lt;div style=\&#39;display:flex;align-items:center;justify-content:center;height:100%;font-size:80px;opacity:.3;\&#39;&gt;🏆&lt;/div&gt;&#39;">
+          </div>
+        </div>
+        <div class="card-lock">🔒</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ MONDAY ═══════════════ -->
+<div id="lesson-mon" class="screen">
+  <div class="screen-bg"></div>
+
+  <!-- Glow blobs -->
+  <div class="gblob" style="left:640px;top:-140px;width:360px;height:360px;background:#9459FF;opacity:.10;"></div>
+  <div class="gblob" style="left:-100px;top:260px;width:280px;height:280px;background:#43E0F7;opacity:.08;"></div>
+  <div class="gblob" style="left:370px;top:130px;width:200px;height:200px;background:#FFE533;opacity:.05;"></div>
+
+  <!-- Character sprites -->
+  <div class="sprite" style="left:31px;top:314px;width:150px;height:113px;">
+    <img src="./WordQuest · Game Prototype3_files/f20f43934dff18de1531f84f5a7e91f7" alt="" onerror="this.style.display=&#39;none&#39;">
+  </div>
+  <div class="sprite" style="left:222px;top:316px;width:116px;height:81px;">
+    <img src="./WordQuest · Game Prototype3_files/4ad76b02d6f807e0be9649e13908d390" alt="" onerror="this.style.display=&#39;none&#39;" style="display: none;">
+  </div>
+
+  <!-- Top nav -->
+  <div class="lesson-nav">
+    <button class="btn-back" onclick="goHome()">←</button>
+    <div class="nav-ttl">Monday · Spell It!</div>
+    <div class="streak-bdg" id="mon-streak">🔥 x3</div>
+  </div>
+  <div class="prog-track"><div class="prog-fill prog-mon" id="mon-prog" style="width:0%"></div></div>
+
+  <!-- Word card -->
+  <div id="mon-wcard">
+    <div class="wcard-glow"></div>
+    <div id="mon-emoji">🍎</div>
+    <div id="mon-word-lbl">apple</div>
+    <div class="wc-ph-bg"><div id="mon-ph">/æpəl/</div></div>
+    <button id="mon-play-btn" onclick="speakMon()">▶</button>
+  </div>
+
+  <!-- Definition bar -->
+  <div id="mon-def">Apple &nbsp; 苹果</div>
+
+  <!-- Spell title -->
+  <div id="mon-spell-ttl">Spell the word!</div>
+
+  <!-- Letter slots -->
+  <div id="mon-slots"></div>
+
+  <!-- Hint bar -->
+  <div id="mon-hint">First letter given — fill the rest!</div>
+
+  <!-- Keyboard row 1: QWERTYUIOP y=214 -->
+  <button class="kb-key" style="left:280px;top:214px;" onclick="typeKey(&#39;Q&#39;)">Q</button>
+  <button class="kb-key" style="left:319px;top:214px;" onclick="typeKey(&#39;W&#39;)">W</button>
+  <button class="kb-key" style="left:358px;top:214px;" onclick="typeKey(&#39;E&#39;)">E</button>
+  <button class="kb-key" style="left:397px;top:214px;" onclick="typeKey(&#39;R&#39;)">R</button>
+  <button class="kb-key" style="left:436px;top:214px;" onclick="typeKey(&#39;T&#39;)">T</button>
+  <button class="kb-key" style="left:475px;top:214px;" onclick="typeKey(&#39;Y&#39;)">Y</button>
+  <button class="kb-key" style="left:514px;top:214px;" onclick="typeKey(&#39;U&#39;)">U</button>
+  <button class="kb-key" style="left:553px;top:214px;" onclick="typeKey(&#39;I&#39;)">I</button>
+  <button class="kb-key" style="left:592px;top:214px;" onclick="typeKey(&#39;O&#39;)">O</button>
+  <button class="kb-key" style="left:631px;top:214px;" onclick="typeKey(&#39;P&#39;)">P</button>
+  <!-- Row 2: ASDFGHJKL y=255 -->
+  <button class="kb-key" style="left:299px;top:255px;" onclick="typeKey(&#39;A&#39;)">A</button>
+  <button class="kb-key" style="left:338px;top:255px;" onclick="typeKey(&#39;S&#39;)">S</button>
+  <button class="kb-key" style="left:377px;top:255px;" onclick="typeKey(&#39;D&#39;)">D</button>
+  <button class="kb-key" style="left:416px;top:255px;" onclick="typeKey(&#39;F&#39;)">F</button>
+  <button class="kb-key" style="left:455px;top:255px;" onclick="typeKey(&#39;G&#39;)">G</button>
+  <button class="kb-key" style="left:494px;top:255px;" onclick="typeKey(&#39;H&#39;)">H</button>
+  <button class="kb-key" style="left:533px;top:255px;" onclick="typeKey(&#39;J&#39;)">J</button>
+  <button class="kb-key" style="left:572px;top:255px;" onclick="typeKey(&#39;K&#39;)">K</button>
+  <button class="kb-key" style="left:611px;top:255px;" onclick="typeKey(&#39;L&#39;)">L</button>
+  <!-- Row 3: DEL ZXCVBNM OK y=296 -->
+  <button class="kb-key kb-sp" style="left:299px;top:296px;width:42px;" onclick="typeKey(&#39;DEL&#39;)">Del</button>
+  <button class="kb-key" style="left:346px;top:296px;" onclick="typeKey(&#39;Z&#39;)">Z</button>
+  <button class="kb-key" style="left:385px;top:296px;" onclick="typeKey(&#39;X&#39;)">X</button>
+  <button class="kb-key" style="left:424px;top:296px;" onclick="typeKey(&#39;C&#39;)">C</button>
+  <button class="kb-key" style="left:463px;top:296px;" onclick="typeKey(&#39;V&#39;)">V</button>
+  <button class="kb-key" style="left:502px;top:296px;" onclick="typeKey(&#39;B&#39;)">B</button>
+  <button class="kb-key" style="left:541px;top:296px;" onclick="typeKey(&#39;N&#39;)">N</button>
+  <button class="kb-key" style="left:580px;top:296px;" onclick="typeKey(&#39;M&#39;)">M</button>
+  <button class="kb-key kb-sp" style="left:619px;top:296px;width:42px;" onclick="typeKey(&#39;OK&#39;)">OK</button>
+
+  <!-- Check button -->
+  <button id="mon-check" onclick="typeKey(&#39;OK&#39;)" disabled="">Check Answer</button>
+
+  <!-- Feedback -->
+  <div id="mon-fb"></div>
+
+  <!-- Right panel -->
+  <div class="rpanel" id="mon-rp"></div>
+</div>
+
+<!-- ═══════════════ TUESDAY ═══════════════ -->
+<div id="lesson-tue" class="screen">
+  <div class="screen-bg"></div>
+
+  <!-- Glow blobs -->
+  <div class="gblob" style="left:560px;top:-130px;width:340px;height:340px;background:#FF9933;opacity:.07;"></div>
+  <div class="gblob" style="left:-80px;top:200px;width:280px;height:280px;background:#9459FF;opacity:.08;"></div>
+  <div class="gblob" style="left:360px;top:160px;width:200px;height:200px;background:#43E0F7;opacity:.05;"></div>
+
+  <!-- Character sprites -->
+  <div class="sprite" style="left:24px;top:291px;width:140px;height:110px;">
+    <img src="./WordQuest · Game Prototype3_files/2b2bf65764bb62f52ee512d9dda8b036" alt="" onerror="this.style.display=&#39;none&#39;">
+  </div>
+  <div class="sprite" style="left:154px;top:337px;width:78px;height:83px;">
+    <img src="./WordQuest · Game Prototype3_files/31cf303dae766d79ab6069b5101eb634" alt="" onerror="this.style.display=&#39;none&#39;">
+  </div>
+
+  <!-- Top nav -->
+  <div class="lesson-nav">
+    <button class="btn-back" onclick="goHome()">←</button>
+    <div class="nav-ttl">Tuesday · Hear It!</div>
+    <div class="streak-bdg" id="tue-streak">🔥 x3</div>
+  </div>
+  <div class="prog-track"><div class="prog-fill prog-tue" id="tue-prog" style="width:0%"></div></div>
+
+  <!-- Mystery card -->
+  <div id="tue-mcard">
+    <div class="mc-glow"></div>
+    <div id="tue-q">?</div>
+    <div id="tue-revealed"></div>
+    <div class="mc-ph-bg"><div id="tue-ph">/æpəl/</div></div>
+  </div>
+
+  <!-- Pulse rings + play button -->
+  <div id="tue-p-outer"></div>
+  <div id="tue-p-mid"></div>
+  <div id="tue-p-inner"></div>
+  <button id="tue-play" onclick="playAudio()">▶</button>
+
+  <!-- EQ bars -->
+  <div id="tue-eq">
+    <div class="eq-b" style="height:6px"></div>
+    <div class="eq-b" style="height:10px"></div>
+    <div class="eq-b" style="height:14px"></div>
+    <div class="eq-b" style="height:16px"></div>
+    <div class="eq-b" style="height:14px"></div>
+    <div class="eq-b" style="height:10px"></div>
+    <div class="eq-b" style="height:6px"></div>
+  </div>
+
+  <!-- Audio hint -->
+  <div id="tue-audio-hint">Tap ▶ to hear the word</div>
+
+  <!-- 4 image choices — exact Figma positions -->
+  <div class="ic" id="ic-0" style="left:316px;top:176px;" onclick="selectChoice(0)">
+    <div class="ic-img" id="ic-img-0" style="background:rgba(46,217,115,.12)"></div>
+    <div class="ic-div"></div>
+    <div class="ic-lbl" id="ic-lbl-0"></div>
+  </div>
+  <div class="ic" id="ic-1" style="left:480px;top:176px;" onclick="selectChoice(1)">
+    <div class="ic-img" id="ic-img-1" style="background:rgba(255,229,51,.12)"></div>
+    <div class="ic-div"></div>
+    <div class="ic-lbl" id="ic-lbl-1"></div>
+  </div>
+  <div class="ic" id="ic-2" style="left:316px;top:284px;" onclick="selectChoice(2)">
+    <div class="ic-img" id="ic-img-2" style="background:rgba(255,153,51,.12)"></div>
+    <div class="ic-div"></div>
+    <div class="ic-lbl" id="ic-lbl-2"></div>
+  </div>
+  <div class="ic" id="ic-3" style="left:480px;top:284px;" onclick="selectChoice(3)">
+    <div class="ic-img" id="ic-img-3" style="background:rgba(148,89,255,.12)"></div>
+    <div class="ic-div"></div>
+    <div class="ic-lbl" id="ic-lbl-3"></div>
+  </div>
+
+  <!-- Select hint -->
+  <div id="tue-sel-hint">Select the image you heard ↑</div>
+
+  <!-- Confirm button -->
+  <button id="tue-confirm" onclick="confirmChoice()">Confirm ✓</button>
+
+  <!-- Right panel -->
+  <div class="rpanel" id="tue-rp"></div>
+</div>
+
+<!-- ═══════════════ COMPLETE ═══════════════ -->
+<div id="complete" class="screen">
+  <div class="cbox">
+    <div class="c-emo">🎉</div>
+    <div class="c-title" id="c-title">Lesson Complete!</div>
+    <div class="c-sub" id="c-sub">Great work! You're on fire!</div>
+    <div class="c-stats">
+      <div class="c-stat"><div class="c-val" id="c-words">8</div><div class="c-lbl">Words Done</div></div>
+      <div class="c-stat"><div class="c-val" id="c-xp">+80</div><div class="c-lbl">XP Gained</div></div>
+      <div class="c-stat"><div class="c-val" id="c-acc">100%</div><div class="c-lbl">Accuracy</div></div>
+    </div>
+    <button class="btn-home" id="btn-home-c" onclick="goHome()">← Back to Home</button>
+  </div>
+</div>
+
+<!-- ═══════════════ OVERLAY ═══════════════ -->
+<div class="overlay" id="overlay">
+  <div class="ov-box" id="ov-box">
+    <div class="ov-emo" id="ov-emo">❌</div>
+    <div class="ov-ttl" id="ov-ttl">Wrong!</div>
+    <div class="ov-sub" id="ov-sub">The answer was "apple"</div>
+    <button class="ov-btn" id="ov-btn" onclick="overlayDismiss()">Continue</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ═══════ DATA ═══════ */
+const WORDS = [
+  {en:'apple',  cn:'苹果', emoji:'🍎', ph:'/æpəl/',     dist:['banana','orange','grape']},
+  {en:'banana', cn:'香蕉', emoji:'🍌', ph:'/bəˈnɑːnə/', dist:['apple','orange','grape']},
+  {en:'orange', cn:'橙子', emoji:'🍊', ph:'/ˈɒrɪndʒ/',  dist:['apple','banana','grape']},
+  {en:'grape',  cn:'葡萄', emoji:'🍇', ph:'/ɡreɪp/',    dist:['apple','banana','orange']},
+  {en:'mango',  cn:'芒果', emoji:'🥭', ph:'/ˈmæŋɡoʊ/',  dist:['banana','orange','grape']},
+  {en:'lemon',  cn:'柠檬', emoji:'🍋', ph:'/ˈlemən/',   dist:['apple','mango','grape']},
+  {en:'peach',  cn:'桃子', emoji:'🍑', ph:'/piːtʃ/',    dist:['apple','banana','grape']},
+  {en:'cherry', cn:'樱桃', emoji:'🍒', ph:'/ˈtʃɛri/',   dist:['apple','peach','grape']},
+];
+const EMOJI = {apple:'🍎',banana:'🍌',orange:'🍊',grape:'🍇',mango:'🥭',lemon:'🍋',peach:'🍑',cherry:'🍒'};
+const IC_BG = {apple:'rgba(46,217,115,.12)',banana:'rgba(255,229,51,.12)',orange:'rgba(255,153,51,.12)',grape:'rgba(148,89,255,.12)',mango:'rgba(255,193,7,.12)',lemon:'rgba(255,235,59,.12)',peach:'rgba(255,138,101,.12)',cherry:'rgba(255,82,82,.12)'};
+
+/* ═══════ STATE ═══════ */
+let gs={};
+function resetState(lesson){
+  gs={lesson,wordIdx:0,lives:3,xp:120,streak:3,
+      typed:[],canType:true,
+      audioPlayed:false,selectedIdx:null,correctIdx:null,canSelect:false,
+      correct:0,wrong:0,done:[]};
+}
+
+/* ═══════ NAVIGATION ═══════ */
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function goHome(){
+  if(window.speechSynthesis)speechSynthesis.cancel();
+  showScreen('home');
+}
+function startLesson(day){
+  resetState(day);
+  showScreen('lesson-'+day);
+  day==='mon'?initMon():initTue();
+}
+
+/* ═══════ HOME DRAG SCROLL ═══════ */
+(function(){
+  const el=document.getElementById('h-scroll');
+  let isDrag=false,startX=0,scrollLeft=0;
+  el.addEventListener('mousedown',e=>{isDrag=true;startX=e.pageX-el.offsetLeft;scrollLeft=el.scrollLeft;el.classList.add('dragging');e.preventDefault();});
+  document.addEventListener('mousemove',e=>{if(!isDrag)return;const x=e.pageX-el.offsetLeft;el.scrollLeft=scrollLeft-(x-startX);});
+  document.addEventListener('mouseup',()=>{isDrag=false;el.classList.remove('dragging');});
+  el.addEventListener('touchstart',e=>{startX=e.touches[0].pageX;scrollLeft=el.scrollLeft;},{passive:true});
+  el.addEventListener('touchmove',e=>{const x=e.touches[0].pageX;el.scrollLeft=scrollLeft-(x-startX);},{passive:true});
+  // Prevent click-through after drag
+  el.addEventListener('click',e=>{if(isDrag)e.stopPropagation();});
+})();
+
+/* ═══════ PANEL RENDER ═══════ */
+function renderPanel(pfx){
+  const isTue=pfx==='tue';
+  document.getElementById(pfx+'-prog').style.width=(gs.done.length/WORDS.length*100)+'%';
+  document.getElementById(pfx+'-streak').textContent='🔥 x'+gs.streak;
+  const xpPct=Math.min(100,gs.xp/200*100);
+  const hearts=[0,1,2].map(i=>`<div class="rp-heart${i>=gs.lives?' lost':''}"></div>`).join('');
+  const rows=WORDS.map((w,i)=>{
+    const done=gs.done.includes(i),cur=i===gs.wordIdx&&!done;
+    let cls='rp-row';
+    if(cur)cls+=isTue?' cur-tue':' cur-mon';
+    if(done)cls+=' done';
+    return `<div class="${cls}"><div class="rp-bar"></div><div class="rp-dot"></div><span class="rp-en">${w.en}</span><span class="rp-cn">${w.cn}</span></div>`;
+  }).join('');
+  const fillCls=isTue?'rp-xp-fill xpf-tue':'rp-xp-fill xpf-mon';
+  document.getElementById(pfx+'-rp').innerHTML=`<div class="rp-scroll">
+    <div class="rp-lbl">Lives</div><div class="rp-hearts">${hearts}</div>
+    <div class="rp-xp-lbl">XP &nbsp;${gs.xp} / 200</div>
+    <div class="rp-xp-track"><div class="${fillCls}" style="width:${xpPct}%"></div></div>
+    <div class="rp-sep"></div><div class="rp-week">This Week</div>${rows}</div>`;
+}
+
+/* ═══════ MONDAY ═══════ */
+function initMon(){loadMonWord();}
+
+function loadMonWord(){
+  if(gs.wordIdx>=WORDS.length){showComplete();return;}
+  gs.typed=[];gs.canType=true;
+  const w=WORDS[gs.wordIdx];
+  document.getElementById('mon-emoji').textContent=w.emoji;
+  document.getElementById('mon-word-lbl').textContent=w.en;
+  document.getElementById('mon-ph').textContent=w.ph;
+  document.getElementById('mon-def').textContent=w.en.charAt(0).toUpperCase()+w.en.slice(1)+'  '+w.cn;
+  clearFb();renderSlots();updateCheck();renderPanel('mon');
+}
+
+function renderSlots(){
+  const w=WORDS[gs.wordIdx];
+  const container=document.getElementById('mon-slots');
+  container.innerHTML='';
+  const n=w.en.length;
+  // slot sizing: shrink for long words
+  const sw=n>7?40:n>5?48:54;
+  const gap=n>7?4:n>5?7:10;
+  container.style.gap=gap+'px';
+  // re-center: slots start at x=317 per Figma; adjust left offset
+  const totalW=n*sw+(n-1)*gap;
+  const startX=317;
+  container.style.left=startX+'px';
+
+  for(let i=0;i<n;i++){
+    const div=document.createElement('div');
+    div.className='ls';
+    div.style.width=sw+'px';
+    if(i===0){
+      // Given first letter
+      div.classList.add('given');
+      div.textContent=w.en[0].toUpperCase();
+    } else {
+      const ti=i-1; // index into gs.typed
+      if(ti<gs.typed.length){
+        div.classList.add('filled');
+        div.textContent=gs.typed[ti].toUpperCase();
+      } else if(ti===gs.typed.length){
+        div.classList.add('active','empty');
+      } else {
+        div.classList.add('empty');
+      }
+    }
+    container.appendChild(div);
+  }
+}
+
+function updateCheck(){
+  const w=WORDS[gs.wordIdx];
+  document.getElementById('mon-check').disabled=gs.typed.length<w.en.length-1;
+}
+
+function typeKey(key){
+  if(!gs.canType||gs.lesson!=='mon')return;
+  const w=WORDS[gs.wordIdx];
+  const max=w.en.length-1;
+  if(key==='DEL'){if(gs.typed.length>0){gs.typed.pop();renderSlots();updateCheck();}return;}
+  if(key==='OK'){if(gs.typed.length===max)submitMon();return;}
+  if(/^[A-Z]$/.test(key)&&gs.typed.length<max){gs.typed.push(key);renderSlots();updateCheck();}
+}
+
+document.addEventListener('keydown',e=>{
+  if(!document.getElementById('lesson-mon').classList.contains('active'))return;
+  const k=e.key.toUpperCase();
+  if(k==='BACKSPACE'){e.preventDefault();typeKey('DEL');}
+  else if(k==='ENTER')typeKey('OK');
+  else if(/^[A-Z]$/.test(k))typeKey(k);
+});
+
+function submitMon(){
+  const w=WORDS[gs.wordIdx];
+  const ans=w.en[0].toUpperCase()+gs.typed.join('');
+  const ok=ans.toUpperCase()===w.en.toUpperCase();
+  gs.canType=false;
+  document.getElementById('mon-check').disabled=true;
+  document.querySelectorAll('#mon-slots .ls').forEach(s=>{
+    s.classList.remove('active','filled','empty');
+    s.classList.add(ok?'correct':'wrong');
+  });
+  if(ok){
+    gs.xp=Math.min(200,gs.xp+10);gs.streak++;gs.correct++;gs.done.push(gs.wordIdx);
+    renderPanel('mon');showFb('✓  Correct! +10 XP',true);
+    setTimeout(()=>{gs.wordIdx++;loadMonWord();},1100);
+  } else {
+    gs.lives--;gs.streak=0;gs.wrong++;
+    renderPanel('mon');showFb('✗  It\'s "'+w.en.toUpperCase()+'" — try again!',false);
+    if(gs.lives<=0){setTimeout(()=>showGameOver('mon'),700);}
+    else{setTimeout(()=>{gs.typed=[];gs.canType=true;renderSlots();updateCheck();clearFb();},1400);}
+  }
+}
+
+function speakMon(){
+  if(!window.speechSynthesis)return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(WORDS[gs.wordIdx].en);
+  u.lang='en-US';u.rate=0.85;speechSynthesis.speak(u);
+}
+
+/* ═══════ TUESDAY ═══════ */
+function initTue(){loadTueWord();}
+
+function loadTueWord(){
+  if(gs.wordIdx>=WORDS.length){showComplete();return;}
+  gs.audioPlayed=false;gs.selectedIdx=null;gs.correctIdx=null;gs.canSelect=false;
+  const w=WORDS[gs.wordIdx];
+  // mystery card
+  document.getElementById('tue-q').style.display='block';
+  document.getElementById('tue-revealed').style.display='none';
+  document.getElementById('tue-ph').textContent=w.ph;
+  // play btn
+  const pb=document.getElementById('tue-play');
+  pb.className='';pb.textContent='▶';
+  document.getElementById('tue-audio-hint').textContent='Tap ▶ to hear the word';
+  // shuffle choices
+  const choices=shuffle([w.en,...w.dist]);
+  gs.correctIdx=choices.indexOf(w.en);
+  for(let i=0;i<4;i++){
+    const word=choices[i];
+    const imgEl=document.getElementById('ic-img-'+i);
+    imgEl.textContent=EMOJI[word]||'?';
+    imgEl.style.background=IC_BG[word]||'rgba(255,255,255,.08)';
+    document.getElementById('ic-lbl-'+i).textContent=word;
+    document.getElementById('ic-'+i).className='ic';
+  }
+  document.getElementById('tue-confirm').className='';
+  renderPanel('tue');
+}
+
+function playAudio(){
+  if(gs.lesson!=='tue')return;
+  const w=WORDS[gs.wordIdx];
+  const pb=document.getElementById('tue-play');
+  pb.className='playing';pb.textContent='♪';
+  document.getElementById('tue-audio-hint').textContent='Listening…';
+  const done=()=>{
+    document.getElementById('tue-q').style.display='none';
+    const rev=document.getElementById('tue-revealed');
+    rev.textContent=w.en;rev.style.display='block';
+    pb.className='';pb.textContent='▶';
+    document.getElementById('tue-audio-hint').textContent='"'+w.en+'" — select the matching image';
+    gs.audioPlayed=true;gs.canSelect=true;
+    if(gs.selectedIdx!==null)document.getElementById('tue-confirm').className='enabled';
+  };
+  if(window.speechSynthesis){
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(w.en);
+    u.lang='en-US';u.rate=0.8;u.onend=done;u.onerror=done;speechSynthesis.speak(u);
+  } else setTimeout(done,800);
+}
+
+function selectChoice(idx){
+  if(!gs.canSelect)return;
+  for(let i=0;i<4;i++)document.getElementById('ic-'+i).classList.remove('selected');
+  document.getElementById('ic-'+idx).classList.add('selected');
+  gs.selectedIdx=idx;
+  if(gs.audioPlayed)document.getElementById('tue-confirm').className='enabled';
+}
+
+function confirmChoice(){
+  if(!gs.audioPlayed||gs.selectedIdx===null)return;
+  gs.canSelect=false;
+  document.getElementById('tue-confirm').className='';
+  const ok=gs.selectedIdx===gs.correctIdx;
+  const w=WORDS[gs.wordIdx];
+  if(ok){
+    document.getElementById('ic-'+gs.selectedIdx).classList.add('correct-sel');
+    gs.xp=Math.min(200,gs.xp+10);gs.streak++;gs.correct++;gs.done.push(gs.wordIdx);
+    renderPanel('tue');showToast('✓ Correct! +10 XP');
+    setTimeout(()=>{gs.wordIdx++;loadTueWord();},1100);
+  } else {
+    document.getElementById('ic-'+gs.selectedIdx).classList.add('wrong-sel');
+    document.getElementById('ic-'+gs.correctIdx).classList.add('correct-sel');
+    gs.lives--;gs.streak=0;gs.wrong++;
+    renderPanel('tue');
+    if(gs.lives<=0){setTimeout(()=>showGameOver('tue'),600);}
+    else showOverlay('❌','Not quite!','The correct answer is "'+w.en+'"','Next Word',()=>{gs.wordIdx++;loadTueWord();},false);
+  }
+}
+
+/* ═══════ FEEDBACK / TOAST ═══════ */
+function showFb(msg,ok){
+  const el=document.getElementById('mon-fb');
+  el.textContent=msg;el.className=(ok?'fb-ok':'fb-err')+' show';
+}
+function clearFb(){
+  const el=document.getElementById('mon-fb');
+  el.className='';el.textContent='';
+}
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1800);
+}
+
+/* ═══════ OVERLAY ═══════ */
+let _ovFn=null;
+function showOverlay(emo,ttl,sub,btnTxt,fn,bad){
+  document.getElementById('ov-emo').textContent=emo;
+  document.getElementById('ov-ttl').textContent=ttl;
+  document.getElementById('ov-sub').textContent=sub;
+  document.getElementById('ov-btn').textContent=btnTxt;
+  document.getElementById('ov-box').className='ov-box'+(bad?' bad':'');
+  document.getElementById('ov-btn').className='ov-btn'+(bad?' bad':'');
+  _ovFn=fn;
+  document.getElementById('overlay').classList.add('show');
+}
+function showGameOver(lesson){
+  showOverlay('💔','Game Over',"Don't give up! Keep practicing!",'Try Again',()=>startLesson(lesson),true);
+}
+function overlayDismiss(){
+  document.getElementById('overlay').classList.remove('show');
+  if(_ovFn){const f=_ovFn;_ovFn=null;f();}
+}
+
+/* ═══════ COMPLETE ═══════ */
+function showComplete(){
+  const isTue=gs.lesson==='tue';
+  const total=gs.correct+gs.wrong;
+  const acc=total>0?Math.round(gs.correct/total*100):100;
+  document.getElementById('c-words').textContent=gs.done.length;
+  document.getElementById('c-xp').textContent='+'+(gs.xp-120);
+  document.getElementById('c-acc').textContent=acc+'%';
+  document.getElementById('c-title').className='c-title'+(isTue?' tue':'');
+  document.querySelectorAll('.c-val').forEach(v=>v.className='c-val'+(isTue?' tue':''));
+  document.getElementById('btn-home-c').className='btn-home'+(isTue?' tue':'');
+  showScreen('complete');
+}
+
+/* ═══════ UTILS ═══════ */
+function shuffle(arr){
+  const a=arr.slice();
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+</script>
+
+
+</div></body></html>
